@@ -1,9 +1,9 @@
-# Relecture
-Multilingual proofreading for Linux and Windows
+# <img src="assets/at.arnaud.Relecture.svg" alt="" width="32" height="32" align="absmiddle"> Relecture - Multilingual Proofreader
 
 ![Relecture showing spelling and grammar suggestions](assets/screenshot.png)
 
 - 100% local and built in Rust
+- Linux and Windows Support
 - LibreOffice and OnlyOffice integrations
 - Uses Relecture-V1-2B, our mini local LLM based on Qwen3.5
 
