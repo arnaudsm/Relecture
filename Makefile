@@ -8,7 +8,7 @@ endif
 # Keep recursive builds behind the release wrapper, including in dry runs.
 submake = $(MAKE) --no-print-directory
 
-.PHONY: build-win build-linux build all
+.PHONY: build-win build-linux build all release
 
 build-win:
 	@./packaging/release.sh ./packaging/windows/build.sh
@@ -21,3 +21,6 @@ build:
 
 all:
 	@./packaging/release.sh ./packaging/publish.sh $(submake) build
+
+release:
+	@./packaging/github-release.sh $(submake) build

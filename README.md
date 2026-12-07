@@ -13,7 +13,10 @@ Multilingual proofreading for Linux and Windows
 make build-win       # Windows x64
 make build-linux     # Linux Flatpak x86_64
 make build           # Both platforms
+make release         # Build and publish a GitHub release from this machine
 ```
+
+Run `make release` from a clean `main` checkout with GitHub CLI authentication, both build toolchains and SSH access to NAS4. Confirm the proposed version to build both installers, commit and tag the release, upload the installers to GitHub, and update the website's download links.
 
 ## Licence
 

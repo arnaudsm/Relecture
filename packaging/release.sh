@@ -7,9 +7,14 @@ cd -- "$package_source"
 # Keep the release lock through all child builds and publication.
 # The Linux packager uses fd 9 for its own shared build-cache lock.
 if [[ ! .build/deploy.lock -ef /dev/fd/8 ]]; then
-    mkdir -p .build web/build
+    mkdir -p .build
     exec 8>.build/deploy.lock
     flock -n 8 || package_error "A Relecture release is already running."
+    unset RELECTURE_RELEASE_VERSION
+fi
+
+if [[ -z ${RELECTURE_RELEASE_VERSION:-} ]]; then
+    mkdir -p web/build
     version=$(python3 packaging/release-version.py bump)
     export RELECTURE_RELEASE_VERSION="$version"
     export RELECTURE_LINUX_OUTPUT="web/build/Relecture-$version-x86_64.flatpak"
