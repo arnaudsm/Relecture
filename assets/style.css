@@ -1,0 +1,81 @@
+window.review-window {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.review-card {
+  background-color: mix(@window_bg_color, @window_fg_color, 0.06);
+  border-radius: 12px;
+}
+
+.review-text, .review-text text {
+  background: transparent;
+}
+
+.review-card.review-has-error {
+  background-color: @window_bg_color;
+  background-image: linear-gradient(alpha(@red_3, 0.12), alpha(@red_3, 0.12));
+}
+
+.review-error {
+  color: @error_color;
+}
+
+.suggestion-skeleton {
+  color: alpha(@window_fg_color, 0.15);
+}
+
+.inline-annotation {
+  background: mix(@card_bg_color, @blue_3, 0.22);
+  border: 1px solid alpha(@blue_3, 0.45);
+  border-radius: 6px;
+}
+
+.inline-annotation button {
+  min-width: 0;
+  min-height: 23px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.88em;
+  font-weight: 600;
+}
+
+.inline-annotation button:hover {
+  background: alpha(@window_fg_color, 0.12);
+}
+
+.inline-annotation .annotation-accept,
+.inline-annotation .annotation-remove {
+  color: mix(@blue_3, @window_fg_color, 0.6);
+}
+
+.inline-annotation .annotation-dismiss {
+  min-width: 23px;
+  padding: 0;
+  border-left: 1px solid alpha(@window_fg_color, 0.17);
+  border-radius: 0 5px 5px 0;
+  color: alpha(@window_fg_color, 0.76);
+}
+
+button.suggested-action .keycap {
+  min-width: 16px;
+  min-height: 16px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: alpha(currentColor, 0.16);
+  font-size: 0.82em;
+}
+
+.engine-ready {
+  border-radius: 999px;
+  background-color: alpha(@success_color, .16);
+  color: @success_color;
+}
+
+.model-download-progress {
+  color: @accent_color;
+}

@@ -1,0 +1,7 @@
+{
+  "uuid": "relecture-always-on-top@arnaud.at",
+  "name": "Relecture Always on Top",
+  "description": "Keeps Relecture’s correction window above other windows.",
+  "shell-version": ["51"],
+  "version": 1
+}

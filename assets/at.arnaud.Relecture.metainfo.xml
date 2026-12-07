@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>at.arnaud.Relecture</id>
+  <name>Relecture</name>
+  <summary>Review selected text in English and French</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <description>
+    <p>Review selected text on your computer with Relecture-V1-2B. Click underlined passages to accept individual corrections, or apply the full suggestion.</p>
+  </description>
+  <launchable type="desktop-id">at.arnaud.Relecture.desktop</launchable>
+  <releases>
+    <release version="0.2.17" date="2026-12-07"/>
+    <release version="0.2.16" date="2026-12-07"/>
+    <release version="0.2.15" date="2026-12-07"/>
+    <release version="0.2.14" date="2026-12-07"/>
+    <release version="0.2.13" date="2026-12-07"/>
+    <release version="0.2.12" date="2026-12-07"/>
+    <release version="0.2.11" date="2026-12-07"/>
+    <release version="0.2.10" date="2026-12-07"/>
+    <release version="0.2.9" date="2026-12-07"/>
+    <release version="0.2.8" date="2026-12-07"/>
+    <release version="0.2.7" date="2026-12-07"/>
+    <release version="0.2.6" date="2026-12-07"/>
+    <release version="0.2.5" date="2026-12-07"/>
+    <release version="0.2.4" date="2026-12-07"/>
+    <release version="0.2.3" date="2026-12-07"/>
+    <release version="0.2.2" date="2026-12-05"/>
+    <release version="0.2.1" date="2026-12-05"/>
+    <release version="0.2.0" date="2026-12-05"/>
+    <release version="0.1.0" date="2026-12-05"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

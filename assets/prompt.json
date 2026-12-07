@@ -1,0 +1,16 @@
+{
+  "universal": "Proofread this paragraph in its original language. Keep the original language and never translate. Use the context to fix incorrect word choices, grammar, and spelling. A correctly spelled word can still be wrong in context. Keep all valid words and punctuation. Avoid rephrasing. Return the whole paragraph in corrected.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "corrected": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "corrected"
+    ],
+    "additionalProperties": false
+  }
+}

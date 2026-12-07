@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light dark;
+  font: 14px/1.35 system-ui, sans-serif;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.suggestion-popup {
+  height: 100%;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--suggestion-background, Canvas);
+  color: var(--suggestion-text, CanvasText);
+  --choice-text: #114987;
+  --choice-hover: #edf4fe;
+  --choice-focus: #d7e8fc;
+}
+
+.suggestion-popup[data-theme="dark"] {
+  --choice-text: #a7ceff;
+  --choice-hover: #263b51;
+  --choice-focus: #2d4863;
+}
+
+#suggestions {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  box-sizing: border-box;
+  max-height: 100%;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.choice {
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  text-align: left;
+  color: var(--choice-text);
+  background: transparent;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.choice:hover { background: var(--choice-hover); }
+.choice:focus-visible {
+  outline: none;
+  background: var(--choice-focus);
+  box-shadow: inset 2px 0 var(--choice-text);
+}

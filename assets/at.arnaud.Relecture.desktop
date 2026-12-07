@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Relecture
+Comment=Review spelling and grammar in English and French
+Exec=relecture
+Icon=at.arnaud.Relecture
+Terminal=false
+Type=Application
+Categories=Utility;TextTools;
+StartupNotify=true
+Keywords=spelling;grammar;corrections;proofreading;

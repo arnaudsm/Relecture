@@ -1,0 +1,6 @@
+/.build/
+/out/
+/target/
+*.flatpak
+/models/
+/web/build/

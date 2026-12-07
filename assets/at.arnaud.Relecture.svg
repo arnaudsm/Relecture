@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 176 176">
+  <title>Relecture</title>
+  <defs>
+    <linearGradient id="tile" x1="25" y1="19" x2="114" y2="162" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#55c985"/>
+      <stop offset=".48" stop-color="#269f59"/>
+      <stop offset="1" stop-color="#14753e"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+  <g transform="translate(-5 0)">
+    <rect x="18" y="19" width="150.5" height="149" rx="39" fill="#0b4627" opacity=".35" filter="url(#shadow)"/>
+    <rect x="18" y="14" width="150.5" height="149" rx="39" fill="url(#tile)"/>
+    <g transform="translate(0 175) scale(.1 -.1)" fill="#fffdfd">
+      <path d="M496 1315c-14-15-16-60-16-441 0-274 4-432 10-445 16-29 214-29 230 0
+        5 11 10 81 10 155 0 123 2 136 18 136 10 0 60-59 130-155l114-155h59
+        c69 0 70-8-13 101-72 95-77 130-23 182 19 19 35 38 36 43 0 5 27 22 60 38
+        106 50 156 144 147 279-6 86-30 138-89 191-84 77-101 81-395 84-232 3-263 2-278-13z
+        m441-199c61-31 79-86 47-147-22-44-68-59-174-59h-90v108c0 60 3 112 8 116
+        12 14 175 0 209-18z"/>
+      <path d="M1347 738c-46-51-97-108-113-127l-30-33-38 46c-28 35-44 46-65 46
+        -34 0-64-30-59-60 4-28 128-188 151-196 27-9 46 8 187 175 140 164 153 193 108 225
+        -38 27-54 19-141-76z"/>
+    </g>
+  </g>
+</svg>
