@@ -5,7 +5,7 @@
 - 100% local and built in Rust
 - Linux and Windows Support
 - LibreOffice and OnlyOffice integrations
-- Uses Relecture-V1-2B, our mini local LLM based on Qwen3.5
+- Uses Relecture-V1-2B, our mini local LLM based on Qwen3.5 (Blog post coming soon)
 
 ## Build and deploy
 
