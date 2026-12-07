@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>at.arnaud.Relecture</id>
   <name>Relecture</name>
-  <summary>Review selected text in English and French</summary>
+  <summary>Multilingual proofreading for Linux and Windows</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-only</project_license>
   <description>

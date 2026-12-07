@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Relecture
-Comment=Review spelling and grammar in English and French
+Comment=Multilingual proofreading for Linux and Windows
 Exec=relecture
 Icon=at.arnaud.Relecture
 Terminal=false
