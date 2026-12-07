@@ -1,6 +1,6 @@
 # <img src="assets/at.arnaud.Relecture.svg" alt="" width="32" height="32" align="absmiddle"> Relecture - Multilingual Proofreader
 
-![Relecture showing spelling and grammar suggestions](assets/screenshot.png)
+<p align="center"><img src="assets/screenshot.png" width="660" alt="Relecture suggests grammar corrections in English and Spanish"></p>
 
 - 100% local and built in Rust
 - Linux and Windows Support
