@@ -7,6 +7,10 @@
 - LibreOffice and OnlyOffice integrations
 - Uses Relecture-V1-2B, our mini local LLM based on Qwen3.5 (Blog post coming soon)
 
+Since the popular proofreading apps are moving to the cloud, turning into keyloggers, and getting more expensive, I decided to build my own on-device alternative.
+
+The app is written in Rust with libadwaita (underrated design system imo) to keep it as lightweight as possible. The LLM runs in under 1.7 GB of RAM with llama.cpp, and tries to use hardware acceleration by default to keep battery life decent. It also caches results aggressively at the sentence level to stay fast on large documents.
+
 ## Build and deploy
 
 ```sh
