@@ -560,6 +560,14 @@ impl Ui {
             Message::Quit => self.app.quit(),
             Message::Shortcut(text) => self.shortcut_status.set_subtitle(&text),
             #[cfg(target_os = "linux")]
+            Message::ManualShortcut { configure } => {
+                self.shortcut_status
+                    .set_subtitle("Set up in system settings");
+                if configure && self.settings_window.is_visible() {
+                    self.show_manual_shortcut();
+                }
+            }
+            #[cfg(target_os = "linux")]
             Message::ShortcutSettings => {
                 let gnome = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|desktop| {
                     desktop

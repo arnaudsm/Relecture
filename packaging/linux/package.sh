@@ -3,6 +3,7 @@ set -euo pipefail
 
 source "$(dirname -- "${BASH_SOURCE[0]}")/../common.sh"
 src=$package_source
+source "$src/packaging/linux/runtime.sh"
 if [[ -n ${RELECTURE_LINUX_OUTPUT:-} ]]; then load_release_toolchain; fi
 workspace=${RELECTURE_BUILD_DIR:-"$src/.build"}
 app_id=at.arnaud.Relecture
@@ -20,24 +21,7 @@ scratch=$(mktemp -d "$workspace/build.XXXXXXXX")
 trap 'rm -rf -- "$package_tmp" "$scratch"' EXIT
 build="$scratch/app"
 
-if [[ -n ${RELECTURE_RUNTIME_DIR:-} ]]; then
-    runtime=$(realpath -- "$RELECTURE_RUNTIME_DIR")
-else
-    archive=${OLLAMA_ARCHIVE:-"$workspace/ollama-$ollama_version.tar.zst"}
-    if [[ -z ${OLLAMA_ARCHIVE:-} && ! -f "$archive" ]]; then
-        curl -fL --retry 3 --output "$scratch/ollama.tar.zst" \
-            "https://github.com/ollama/ollama/releases/download/v$ollama_version/ollama-linux-amd64.tar.zst"
-        check_ollama_archive linux "$scratch/ollama.tar.zst"
-        mv -- "$scratch/ollama.tar.zst" "$archive"
-    else
-        check_ollama_archive linux "$archive"
-    fi
-    runtime="$scratch/runtime"
-    mkdir -- "$runtime"
-    tar --zstd -xf "$archive" -C "$runtime" --exclude='*/cuda*' --exclude='*/rocm*' --exclude='*/mlx*'
-fi
-[[ -x "$runtime/lib/ollama/llama-server" && -f "$runtime/lib/ollama/vulkan/libggml-vulkan.so" ]] ||
-    package_error "The Ollama runtime is missing the CPU or Vulkan engine."
+runtime=$(linux_runtime "$workspace" "$scratch")
 
 flatpak build-init "$build" "$app_id" org.gnome.Sdk org.gnome.Platform 51
 cargo_network=--share=network

@@ -23,6 +23,10 @@ pub enum Message {
     Shortcut(String),
     #[cfg(target_os = "linux")]
     ShortcutSettings,
+    #[cfg(target_os = "linux")]
+    ManualShortcut {
+        configure: bool,
+    },
     DesktopPermission(desktop::Permission),
     #[cfg(target_os = "linux")]
     NeedsDesktop(Option<String>),
@@ -50,6 +54,13 @@ pub enum Message {
         id: u64,
         result: Result<(Correction, String), String>,
     },
+}
+
+enum Launch {
+    Settings,
+    Background,
+    #[cfg(target_os = "linux")]
+    Review,
 }
 
 #[cfg(target_os = "windows")]
@@ -93,6 +104,33 @@ fn main() -> glib::ExitCode {
         "Start without opening Settings",
         None,
     );
+    #[cfg(target_os = "linux")]
+    let review_option = desktop::REVIEW_SELECTION_ARGUMENT.trim_start_matches("--");
+    #[cfg(target_os = "linux")]
+    const ACTIVATION_TOKEN_OPTION: &str = "review-activation-token";
+    #[cfg(target_os = "linux")]
+    let review_actions = {
+        app.add_main_option(
+            review_option,
+            glib::Char::from(0),
+            glib::OptionFlags::NONE,
+            glib::OptionArg::None,
+            "Review the selected text",
+            None,
+        );
+        app.connect_handle_local_options(move |_, options| {
+            // Forward the launcher's token with the command when another instance is running.
+            if options.contains(review_option)
+                && let Some(token) = ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"]
+                    .into_iter()
+                    .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+            {
+                options.insert(ACTIVATION_TOKEN_OPTION, token);
+            }
+            std::ops::ControlFlow::Continue(())
+        });
+        actions.clone()
+    };
     let ui_slot: Rc<RefCell<Option<Rc<Ui>>>> = Rc::new(RefCell::new(None));
     let pending = RefCell::new(Some((incoming, requests)));
     let editor_bridge = Rc::new(RefCell::new(None));
@@ -100,14 +138,17 @@ fn main() -> glib::ExitCode {
     let launch = Rc::new({
         let ui_slot = ui_slot.clone();
         let editor_bridge = editor_bridge.clone();
-        move |app: &adw::Application, background: bool| {
+        move |app: &adw::Application, invocation: Launch| {
+            let show_settings = matches!(invocation, Launch::Settings);
             if let Some(ui) = ui_slot.borrow().as_ref() {
-                if !background {
+                if show_settings {
                     ui.show_settings(None);
                 }
                 return;
             }
-            if background && settings.current().launch_at_startup == Some(false) {
+            if matches!(invocation, Launch::Background)
+                && settings.current().launch_at_startup == Some(false)
+            {
                 return;
             }
             let Some((incoming, requests)) = pending.borrow_mut().take() else {
@@ -125,7 +166,7 @@ fn main() -> glib::ExitCode {
                 Ok(bridge) => *editor_bridge.borrow_mut() = Some(bridge),
                 Err(error) => eprintln!("Could not start the editor integration: {error}"),
             }
-            if !background {
+            if show_settings {
                 ui.show_settings(None);
             }
             let hold = app.hold();
@@ -156,11 +197,25 @@ fn main() -> glib::ExitCode {
     });
     app.connect_activate({
         let launch = launch.clone();
-        move |app| launch(app, false)
+        move |app| launch(app, Launch::Settings)
     });
     app.connect_command_line(move |app, command| {
-        if command.options_dict().contains(background_option) {
-            launch(app, true);
+        let options = command.options_dict();
+        #[cfg(target_os = "linux")]
+        if options.contains(review_option) {
+            launch(app, Launch::Review);
+            let token = options
+                .lookup::<String>(ACTIVATION_TOKEN_OPTION)
+                .ok()
+                .flatten();
+            let actions = review_actions.clone();
+            glib::timeout_add_local_once(desktop::SHORTCUT_RELEASE_DELAY, move || {
+                let _ = actions.try_send(desktop::Action::Capture(token));
+            });
+            return glib::ExitCode::SUCCESS;
+        }
+        if options.contains(background_option) {
+            launch(app, Launch::Background);
         } else {
             app.activate();
         }

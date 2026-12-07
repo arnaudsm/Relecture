@@ -7,7 +7,7 @@ use ashpd::desktop::{
     global_shortcuts::{GlobalShortcuts, NewShortcut, Shortcut as PortalShortcut},
     remote_desktop::{DeviceType, KeyState, RemoteDesktop, SelectDevicesOptions},
 };
-use ashpd::{WindowIdentifier, WindowIdentifierType};
+use ashpd::{WindowIdentifier, WindowIdentifierType, zbus::fdo};
 use async_channel::Sender;
 use futures_util::{StreamExt, pin_mut};
 use ksni::TrayMethods;
@@ -28,6 +28,8 @@ use tokio::{
 };
 
 const CONFIGURE_SHORTCUTS_VERSION: u32 = 2;
+pub const REVIEW_SELECTION_ARGUMENT: &str = "--review-selection";
+pub const SHORTCUT_RELEASE_DELAY: Duration = Duration::from_millis(130);
 const SHORTCUT: &str = "at.arnaud.Relecture.correct-selection";
 const MIME: &[&str] = &["text/plain;charset=utf-8", "UTF8_STRING", "text/plain"];
 const DESKTOP_IDLE_TIMEOUT: Duration = Duration::from_secs(10);
@@ -105,6 +107,23 @@ fn shortcut_description(shortcuts: &[PortalShortcut]) -> Option<&str> {
         .map(|shortcut| shortcut.trigger_description())
         .map(|label| label.strip_prefix("Press ").unwrap_or(label))
         .filter(|label| !label.is_empty())
+}
+
+fn missing_shortcut_portal(error: &anyhow::Error) -> bool {
+    match error.downcast_ref::<ashpd::Error>() {
+        Some(ashpd::Error::PortalNotFound(_)) => true,
+        Some(ashpd::Error::Zbus(error) | ashpd::Error::Portal(ashpd::PortalError::ZBus(error))) => {
+            matches!(
+                fdo::Error::from(error.clone()),
+                fdo::Error::UnknownInterface(_)
+                    | fdo::Error::UnknownMethod(_)
+                    | fdo::Error::ServiceUnknown(_)
+                    | fdo::Error::NameHasNoOwner(_)
+                    | fdo::Error::NotSupported(_)
+            )
+        }
+        _ => false,
+    }
 }
 
 impl Drop for Shortcut {
@@ -210,7 +229,7 @@ impl Shortcut {
                 .ok()
                 .flatten();
                 // Give the user a moment to release Super before sending Control+C.
-                sleep(Duration::from_millis(130)).await;
+                sleep(SHORTCUT_RELEASE_DELAY).await;
                 if queue
                     .send(Action::Capture(released.or(token)))
                     .await
@@ -443,15 +462,17 @@ async fn shortcuts(
     mut configure: mpsc::Receiver<Option<String>>,
     settings: Arc<Settings>,
 ) {
-    let mut shortcut = Shortcut::bind(
+    let restored = Shortcut::bind(
         actions.clone(),
         ui.clone(),
         &settings,
         ShortcutRequest::Restore,
     )
-    .await
-    .ok()
-    .flatten();
+    .await;
+    if restored.as_ref().is_err_and(missing_shortcut_portal) {
+        let _ = ui.send(Message::ManualShortcut { configure: false }).await;
+    }
+    let mut shortcut = restored.ok().flatten();
     while let Some(parent) = configure.recv().await {
         let parent = window_identifier(parent);
         if let Some(item) = &shortcut {
@@ -475,6 +496,9 @@ async fn shortcuts(
             .await
             {
                 Ok(item) => shortcut = item,
+                Err(error) if missing_shortcut_portal(&error) => {
+                    let _ = ui.send(Message::ManualShortcut { configure: true }).await;
+                }
                 Err(error) => {
                     let _ = ui
                         .send(Message::Shortcut(format!(
@@ -645,5 +669,28 @@ pub async fn run(
                 let _ = ui.send(response).await;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manual_shortcut_is_for_missing_portals() {
+        let absent = ashpd::Error::PortalNotFound(
+            "org.freedesktop.portal.GlobalShortcuts".try_into().unwrap(),
+        );
+        assert!(missing_shortcut_portal(&absent.into()));
+        let unknown = ashpd::PortalError::ZBus(
+            fdo::Error::UnknownMethod("CreateSession is unavailable".into()).into(),
+        );
+        assert!(missing_shortcut_portal(
+            &ashpd::Error::Portal(unknown).into()
+        ));
+        let denied = ashpd::PortalError::NotAllowed("The user denied the request".into());
+        assert!(!missing_shortcut_portal(
+            &ashpd::Error::Portal(denied).into()
+        ));
     }
 }

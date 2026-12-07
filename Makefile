@@ -14,7 +14,7 @@ build-win:
 	@./packaging/release.sh ./packaging/windows/build.sh
 
 build-linux:
-	@./packaging/release.sh ./packaging/linux/package.sh
+	@./packaging/release.sh ./packaging/linux/build.sh
 
 build:
 	@./packaging/release.sh $(submake) -j2 build-linux build-win

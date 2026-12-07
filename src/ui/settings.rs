@@ -227,6 +227,41 @@ impl Ui {
         }
     }
 
+    #[cfg(target_os = "linux")]
+    pub(super) fn show_manual_shortcut(&self) {
+        let argument = desktop::REVIEW_SELECTION_ARGUMENT;
+        let command = if config::is_flatpak() {
+            format!("flatpak run {} {argument}", config::ID)
+        } else {
+            format!("relecture {argument}")
+        };
+        let dialog = adw::AlertDialog::new(
+            Some("Keyboard shortcut"),
+            Some("Settings > Keyboards > View Shortcuts > Custom Shortcuts > Add Shortcut"),
+        );
+        let entry = gtk::Entry::builder()
+            .text(&command)
+            .editable(false)
+            .hexpand(true)
+            .width_chars(command.len().min(42) as i32)
+            .build();
+        entry.add_css_class("monospace");
+        entry.update_property(&[gtk::accessible::Property::Label("Shortcut command")]);
+        let copy = gtk::Button::with_label("Copy");
+        copy.connect_clicked(move |button| {
+            button.clipboard().set_text(&command);
+            button.set_label("Copied");
+        });
+        let row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        row.add_css_class("linked");
+        row.append(&entry);
+        row.append(&copy);
+        dialog.set_extra_child(Some(&row));
+        dialog.add_response("close", "Close");
+        dialog.set_close_response("close");
+        dialog.present(Some(&self.settings_window));
+    }
+
     pub(super) fn save(&self, update: impl FnOnce(&mut config::Config)) {
         if let Err(error) = self.settings.change(update) {
             self.settings_toasts.add_toast(adw::Toast::new(&format!(

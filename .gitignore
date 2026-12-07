@@ -3,4 +3,3 @@
 /target/
 *.flatpak
 /models/
-/web/build/

@@ -30,16 +30,16 @@ trap 'if [[ $(git rev-parse HEAD) == "$head" ]]; then git restore --source="$hea
 
 env -u RELECTURE_RELEASE_VERSION ./packaging/release.sh "$@"
 linux="Relecture-$version-x86_64.flatpak"
+debian="Relecture-$version-amd64.deb"
 windows="Relecture-$version-Setup-x64.exe"
-python3 packaging/release-version.py landing web/build "$linux" "$windows" \
+python3 packaging/release-version.py landing out "$linux" "$debian" "$windows" \
     "https://github.com/$repo/releases/download/$tag/"
 
 git commit -m "Release $version" -- "${release_files[@]}"
 git tag "$tag"
 git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
-gh release create "$tag" "web/build/$linux" "web/build/$windows" \
+gh release create "$tag" "out/$linux" "out/$debian" "out/$windows" \
     --repo "$repo" --verify-tag --latest --title "Relecture $version" --generate-notes
 
-rsync --archive --mkpath --itemize-changes --rsh='ssh -o BatchMode=yes -o ConnectTimeout=15' \
-    web/index.html web/Relecture-social-preview.png nas4:docker_v4/pages/relecture/
+./packaging/publish.sh
 printf 'Published Relecture %s on GitHub and updated the website.\n' "$version"

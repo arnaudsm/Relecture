@@ -41,7 +41,7 @@ use std::os::windows::process::CommandExt;
 
 fn runner_path() -> Result<PathBuf> {
     #[cfg(target_os = "linux")]
-    return Ok(PathBuf::from("/app/lib/relecture/lib/ollama/llama-server"));
+    return Ok(config::linux_prefix().join("lib/relecture/lib/ollama/llama-server"));
     #[cfg(target_os = "windows")]
     return Ok(config::bundled_dir()?.join("engine/lib/ollama/llama-server.exe"));
 }

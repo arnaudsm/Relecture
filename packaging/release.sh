@@ -14,11 +14,12 @@ if [[ ! .build/deploy.lock -ef /dev/fd/8 ]]; then
 fi
 
 if [[ -z ${RELECTURE_RELEASE_VERSION:-} ]]; then
-    mkdir -p web/build
+    mkdir -p out
     version=$(python3 packaging/release-version.py bump)
     export RELECTURE_RELEASE_VERSION="$version"
-    export RELECTURE_LINUX_OUTPUT="web/build/Relecture-$version-x86_64.flatpak"
-    export RELECTURE_WINDOWS_OUTPUT="web/build/Relecture-$version-Setup-x64.exe"
+    export RELECTURE_LINUX_OUTPUT="out/Relecture-$version-x86_64.flatpak"
+    export RELECTURE_DEB_OUTPUT="out/Relecture-$version-amd64.deb"
+    export RELECTURE_WINDOWS_OUTPUT="out/Relecture-$version-Setup-x64.exe"
     printf 'Building Relecture %s\n' "$version"
 fi
 

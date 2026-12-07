@@ -3,7 +3,7 @@ pub mod startup;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
-pub use linux::run;
+pub use linux::{REVIEW_SELECTION_ARGUMENT, SHORTCUT_RELEASE_DELAY, run};
 
 #[cfg(target_os = "windows")]
 mod windows;

@@ -47,25 +47,19 @@ def bump():
     print(new)
 
 
-def landing(build_dir, linux, windows, prefix="build/"):
+def landing(build_dir, linux, debian, windows, prefix):
     build_dir = Path(build_dir)
     page = Path("web/index.html")
     html = page.read_text()
-    for platform, filename in (("linux", linux), ("windows", windows)):
-        size = (build_dir / filename).stat().st_size
-        if not size:
-            raise ValueError(f"Empty installer: {filename}")
-        mb = f"{size / 1_000_000:.1f}".removesuffix(".0")
+    for platform, filename in (("linux", linux), ("debian", debian), ("windows", windows)):
+        installer = build_dir / filename
+        if not installer.is_file() or installer.stat().st_size == 0:
+            sys.exit(f"Missing or empty installer: {installer}")
         html = replace_once(
             html,
-            rf'(?s)(<a href=")[^"]+(" data-platform="{platform}"[^>]*>.*?<span class="file-size">)[^<]+',
-            lambda match: f"{match[1]}{prefix}{filename}{match[2]}{mb} MB",
+            rf'(<a href=")[^"]+(" data-platform="{platform}"[^>]*>)',
+            lambda match: f"{match[1]}{prefix}{filename}{match[2]}",
         )
-    html = replace_once(
-        html,
-        r'(<a id="download-primary" class="button" href=")[^"]+',
-        lambda match: f"{match[1]}{prefix}{linux}",
-    )
     pending = page.with_suffix(".html.tmp")
     pending.write_text(html)
     pending.replace(page)
@@ -76,7 +70,7 @@ if __name__ == "__main__":
         bump()
     elif sys.argv[1:] == ["next"]:
         print(versions(Path("Cargo.toml").read_text())[1])
-    elif len(sys.argv) in (5, 6) and sys.argv[1] == "landing":
+    elif len(sys.argv) == 7 and sys.argv[1] == "landing":
         landing(*sys.argv[2:])
     else:
-        sys.exit("Usage: release-version.py bump | next | landing BUILD_DIR FLATPAK EXE [URL_PREFIX]")
+        sys.exit("Usage: release-version.py bump | next | landing BUILD_DIR FLATPAK DEB EXE URL_PREFIX")

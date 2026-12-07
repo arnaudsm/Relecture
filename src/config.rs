@@ -199,9 +199,14 @@ fn physical_core_count() -> Option<usize> {
     Some(cores).filter(|count| *count > 0)
 }
 
+#[cfg(target_os = "linux")]
+pub(crate) fn linux_prefix() -> &'static Path {
+    Path::new(if is_flatpak() { "/app" } else { "/usr" })
+}
+
 pub fn bundled_dir() -> Result<PathBuf> {
     #[cfg(target_os = "linux")]
-    return Ok(PathBuf::from("/app/share/relecture"));
+    return Ok(linux_prefix().join("share/relecture"));
     #[cfg(target_os = "windows")]
     {
         let executable = std::env::current_exe()?;
