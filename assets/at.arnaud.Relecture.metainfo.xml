@@ -10,6 +10,7 @@
   </description>
   <launchable type="desktop-id">at.arnaud.Relecture.desktop</launchable>
   <releases>
+    <release version="0.2.22" date="2026-12-07"/>
     <release version="0.2.21" date="2026-12-07"/>
     <release version="0.2.20" date="2026-12-07"/>
     <release version="0.2.19" date="2026-12-07"/>
