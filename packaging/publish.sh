@@ -11,5 +11,5 @@ python3 packaging/release-version.py landing web/build "${linux##*/}" "${windows
 destination=nas4:docker_v4/pages/relecture
 options=(--archive --mkpath --itemize-changes --rsh='ssh -o BatchMode=yes -o ConnectTimeout=15')
 rsync "${options[@]}" "$linux" "$windows" "$destination/build/"
-rsync "${options[@]}" web/index.html "$destination/"
+rsync "${options[@]}" web/index.html web/Relecture-social-preview.png "$destination/"
 printf 'Deployed Relecture %s\n' "$RELECTURE_RELEASE_VERSION"

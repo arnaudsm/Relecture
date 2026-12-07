@@ -41,5 +41,5 @@ gh release create "$tag" "web/build/$linux" "web/build/$windows" \
     --repo "$repo" --verify-tag --latest --title "Relecture $version" --generate-notes
 
 rsync --archive --mkpath --itemize-changes --rsh='ssh -o BatchMode=yes -o ConnectTimeout=15' \
-    web/index.html nas4:docker_v4/pages/relecture/
+    web/index.html web/Relecture-social-preview.png nas4:docker_v4/pages/relecture/
 printf 'Published Relecture %s on GitHub and updated the website.\n' "$version"
