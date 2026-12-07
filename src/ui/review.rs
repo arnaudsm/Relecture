@@ -47,10 +47,7 @@ impl Ui {
         });
         self.set_review_error(error.as_deref());
         self.set_suggestion_loading(overflow.is_none());
-        if let Some(token) = token {
-            self.window.set_startup_id(&token);
-        }
-        self.present_review();
+        self.present_review(token.as_deref());
         if overflow.is_none() {
             self.review_content.grab_focus();
         } else {
@@ -59,15 +56,22 @@ impl Ui {
         overflow.is_none().then_some(id)
     }
 
-    pub(super) fn present_review(&self) {
+    pub(super) fn present_review(&self, activation_token: Option<&str>) {
+        if !self.window.is_visible() {
+            self.review_had_focus.set(false);
+        }
         #[cfg(target_os = "windows")]
-        {
-            if self.review_placement.get().is_none() {
-                self.review_placement
-                    .set(desktop::ReviewPlacement::new(None));
-            }
-            if !self.window.is_visible() {
-                self.review_had_focus.set(false);
+        if self.review_placement.get().is_none() {
+            self.review_placement
+                .set(desktop::ReviewPlacement::new(None));
+        }
+        if let Some(token) = activation_token.filter(|token| !token.is_empty()) {
+            self.window.set_startup_id(token);
+            #[cfg(target_os = "linux")]
+            if WidgetExt::display(&self.window).backend() == gdk::Backend::Wayland {
+                // GTK uses the shortcut's token when it maps the window.
+                self.window.set_visible(true);
+                return;
             }
         }
         self.window.present();
@@ -301,7 +305,7 @@ impl Ui {
                 .is_err()
             {
                 self.set_review_error(Some("The desktop is busy. Try again in a moment."));
-                self.present_review();
+                self.present_review(None);
             }
         } else {
             WidgetExt::display(&self.window)

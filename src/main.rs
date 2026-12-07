@@ -207,7 +207,14 @@ fn main() -> glib::ExitCode {
             let token = options
                 .lookup::<String>(ACTIVATION_TOKEN_OPTION)
                 .ok()
-                .flatten();
+                .flatten()
+                .or_else(|| {
+                    let data = command.platform_data()?;
+                    glib::VariantDict::new(Some(&data))
+                        .lookup::<String>("activation-token")
+                        .ok()
+                        .flatten()
+                });
             let actions = review_actions.clone();
             glib::timeout_add_local_once(desktop::SHORTCUT_RELEASE_DELAY, move || {
                 let _ = actions.try_send(desktop::Action::Capture(token));

@@ -212,6 +212,7 @@ impl Shortcut {
                     .options()
                     .get("activation_token")
                     .and_then(|value| <&str>::try_from(value).ok())
+                    .filter(|token| !token.is_empty())
                     .map(str::to_owned);
                 let released = timeout(Duration::from_millis(450), async {
                     while let Some(event) = deactivated.next().await {
@@ -220,6 +221,7 @@ impl Shortcut {
                                 .options()
                                 .get("activation_token")
                                 .and_then(|value| <&str>::try_from(value).ok())
+                                .filter(|token| !token.is_empty())
                                 .map(str::to_owned);
                         }
                     }

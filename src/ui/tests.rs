@@ -37,27 +37,89 @@ fn assert_no_change_apply_closes(ui: &Rc<Ui>, requests: &mut mpsc::Receiver<desk
     assert_eq!(contents.as_deref(), Some("Clipboard test marker"));
 }
 
-#[test]
-#[ignore = "requires a graphical display"]
-fn review_uses_inline_annotations_and_one_card() {
+fn test_ui(
+    config_dir: &std::path::Path,
+) -> (
+    Rc<Ui>,
+    tokio::runtime::Runtime,
+    mpsc::Receiver<desktop::Action>,
+) {
     adw::init().unwrap();
     load_styles();
     let runtime = tokio::runtime::Runtime::new().unwrap();
-    let (actions, mut requests) = mpsc::channel(8);
+    let (actions, requests) = mpsc::channel(8);
     let (messages, _) = async_channel::unbounded();
     let app = adw::Application::builder()
         .application_id("at.arnaud.Relecture.Test")
         .flags(gtk::gio::ApplicationFlags::NON_UNIQUE)
         .build();
     app.register(None::<&gtk::gio::Cancellable>).unwrap();
-    let config_dir = tempfile::tempdir().unwrap();
     let ui = Ui::new(
         app.upcast(),
-        Arc::new(Settings::load_from(config_dir.path().join("settings.json"))),
+        Arc::new(Settings::load_from(config_dir.join("settings.json"))),
         runtime.handle().clone(),
         messages,
         actions,
     );
+    (ui, runtime, requests)
+}
+
+#[test]
+#[ignore = "requires a graphical display"]
+fn popup_setup_follows_desktop_permission() {
+    let config_dir = tempfile::tempdir().unwrap();
+    let (ui, _runtime, _requests) = test_ui(config_dir.path());
+    let popup_group = ui
+        .popup_setup
+        .ancestor(adw::PreferencesGroup::static_type())
+        .and_downcast::<adw::PreferencesGroup>()
+        .unwrap();
+    assert_eq!(popup_group.title(), "Popup");
+    let check = |title: &str, action: &str, enabled: bool, subtitle: &str| {
+        assert_eq!(ui.popup_setup.title(), title);
+        assert_eq!(ui.popup_action.label().as_deref(), Some(action));
+        assert_eq!(ui.popup_action.is_sensitive(), enabled);
+        assert_eq!(ui.popup_setup.subtitle().as_deref(), Some(subtitle));
+    };
+
+    #[cfg(target_os = "linux")]
+    {
+        check(
+            "Permission",
+            "Grant",
+            true,
+            "Allow desktop access to copy and replace selected text.",
+        );
+        ui.receive(Message::DesktopPermission(desktop::Permission::Waiting));
+    }
+    #[cfg(target_os = "windows")]
+    check("Shortcut", "Configure", true, "Not configured");
+
+    ui.receive(Message::Shortcut("Super+W".into()));
+    #[cfg(target_os = "linux")]
+    check(
+        "Permission",
+        "Grant",
+        false,
+        "Waiting for desktop permission…",
+    );
+    ui.receive(Message::DesktopPermission(desktop::Permission::Granted));
+    check("Shortcut", "Configure", true, "Super+W");
+    ui.receive(Message::Shortcut("Alt+W".into()));
+    check("Shortcut", "Configure", true, "Alt+W");
+    ui.receive(Message::DesktopPermission(
+        desktop::Permission::Unavailable("Desktop access ended.".into()),
+    ));
+    check("Permission", "Grant", true, "Desktop access ended.");
+    ui.receive(Message::DesktopPermission(desktop::Permission::Granted));
+    check("Shortcut", "Configure", true, "Alt+W");
+}
+
+#[test]
+#[ignore = "requires a graphical display"]
+fn review_uses_inline_annotations_and_one_card() {
+    let config_dir = tempfile::tempdir().unwrap();
+    let (ui, _runtime, mut requests) = test_ui(config_dir.path());
     ui.set_model_status(ModelStatus::Ready);
     ui.download_model();
     assert_eq!(ui.settings_window.title().as_deref(), Some("Relecture"));
@@ -106,35 +168,6 @@ fn review_uses_inline_annotations_and_one_card() {
     assert!(ui.download.get_visible());
     assert_eq!(ui.download.label().as_deref(), Some("Retry"));
     assert!(ui.download.is_sensitive());
-
-    assert_eq!(ui.shortcut_status.title(), "Keyboard shortcut");
-    assert_eq!(ui.desktop_status.title(), "Permissions");
-    let group_type = adw::PreferencesGroup::static_type();
-    let popup_group = ui
-        .desktop_status
-        .ancestor(group_type)
-        .and_downcast::<adw::PreferencesGroup>()
-        .unwrap();
-    assert_eq!(popup_group.title(), "Popup");
-    assert_eq!(
-        ui.shortcut_status.ancestor(group_type).as_ref(),
-        Some(popup_group.upcast_ref())
-    );
-    assert_eq!(ui.enable.label().as_deref(), Some("Grant"));
-    assert!(ui.enable.is_sensitive());
-    #[cfg(target_os = "linux")]
-    {
-        ui.receive(Message::DesktopPermission(desktop::Permission::Waiting));
-        assert!(!ui.enable.is_sensitive());
-    }
-    ui.receive(Message::DesktopPermission(desktop::Permission::Granted));
-    assert_eq!(ui.enable.label().as_deref(), Some("Done"));
-    assert!(!ui.enable.is_sensitive());
-    ui.receive(Message::DesktopPermission(
-        desktop::Permission::Unavailable("Desktop access ended.".into()),
-    ));
-    assert_eq!(ui.enable.label().as_deref(), Some("Grant"));
-    assert!(ui.enable.is_sensitive());
 
     let settle_layout = || {
         let frame = glib::MainLoop::new(None, false);

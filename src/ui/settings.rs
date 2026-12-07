@@ -150,22 +150,42 @@ impl Ui {
                     self.set_desktop_permission(desktop::Permission::Unavailable(busy.into()));
                 }
                 #[cfg(target_os = "linux")]
-                desktop::Action::ConfigureShortcut(_) => self.shortcut_status.set_subtitle(busy),
+                desktop::Action::ConfigureShortcut(_) => self.set_shortcut_status(busy.into()),
                 _ => {}
             }
         }
     }
 
+    pub(super) fn set_shortcut_status(&self, subtitle: String) {
+        if self.desktop_granted.get() {
+            self.popup_setup.set_subtitle(&subtitle);
+        }
+        self.shortcut_subtitle.replace(subtitle);
+    }
+
     pub(super) fn set_desktop_permission(&self, permission: desktop::Permission) {
-        let (button, enabled, subtitle) = match &permission {
+        self.desktop_granted
+            .set(matches!(&permission, desktop::Permission::Granted));
+        let shortcut_subtitle = self.shortcut_subtitle.borrow();
+        let (title, button, enabled, subtitle) = match &permission {
             #[cfg(target_os = "linux")]
-            desktop::Permission::Waiting => ("Grant", false, "Waiting for desktop permission…"),
-            desktop::Permission::Granted => ("Done", false, "Desktop access granted."),
-            desktop::Permission::Unavailable(reason) => ("Grant", true, reason.as_str()),
+            desktop::Permission::Waiting => (
+                "Permission",
+                "Grant",
+                false,
+                "Waiting for desktop permission…",
+            ),
+            desktop::Permission::Granted => {
+                ("Shortcut", "Configure", true, shortcut_subtitle.as_str())
+            }
+            desktop::Permission::Unavailable(reason) => {
+                ("Permission", "Grant", true, reason.as_str())
+            }
         };
-        self.enable.set_label(button);
-        self.enable.set_sensitive(enabled);
-        self.desktop_status.set_subtitle(subtitle);
+        self.popup_setup.set_title(title);
+        self.popup_setup.set_subtitle(subtitle);
+        self.popup_action.set_label(button);
+        self.popup_action.set_sensitive(enabled);
     }
 
     #[cfg(target_os = "linux")]

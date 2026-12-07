@@ -76,7 +76,6 @@ pub(super) struct Ui {
     window: adw::ApplicationWindow,
     #[cfg(target_os = "windows")]
     review_placement: Cell<Option<desktop::ReviewPlacement>>,
-    #[cfg(target_os = "windows")]
     review_had_focus: Cell<bool>,
     settings_window: adw::ApplicationWindow,
     settings_toasts: adw::ToastOverlay,
@@ -100,12 +99,13 @@ pub(super) struct Ui {
     model_storage_busy: Cell<bool>,
     model_restart_required: Cell<bool>,
     warming_model: Cell<bool>,
-    desktop_status: adw::ActionRow,
-    shortcut_status: adw::ActionRow,
+    popup_setup: adw::ActionRow,
+    popup_action: gtk::Button,
+    desktop_granted: Cell<bool>,
+    shortcut_subtitle: RefCell<String>,
     download: gtk::Button,
     clear_cache: gtk::Button,
     delete_model: gtk::Button,
-    enable: gtk::Button,
     review: RefCell<Option<Review>>,
     #[cfg(target_os = "linux")]
     parent: RefCell<Option<WindowIdentifier>>,
@@ -232,24 +232,21 @@ impl Ui {
         engine_group.add(&vocabulary);
         page.add(&engine_group);
 
-        let (addon_group, addon_buttons) = settings::addon_controls();
-        page.add(&addon_group);
-
         let popup_group = adw::PreferencesGroup::builder()
             .title("Popup")
             .description("Select text from any app and open the correction popup")
             .build();
-        let configure = gtk::Button::with_label("Configure");
-        let shortcut_status = settings_row("Keyboard shortcut", "Not configured", &configure);
-        let enable = gtk::Button::with_label("Grant");
-        let desktop_status = settings_row(
-            "Permissions",
+        let popup_action = gtk::Button::with_label("Grant");
+        let popup_setup = settings_row(
+            "Permission",
             "Allow desktop access to copy and replace selected text.",
-            &enable,
+            &popup_action,
         );
-        popup_group.add(&shortcut_status);
-        popup_group.add(&desktop_status);
+        popup_group.add(&popup_setup);
         page.add(&popup_group);
+
+        let (addon_group, addon_buttons) = settings::addon_controls();
+        page.add(&addon_group);
 
         let compute_group = adw::PreferencesGroup::builder().title("Advanced").build();
         let prefs = settings.current();
@@ -331,7 +328,6 @@ impl Ui {
             window,
             #[cfg(target_os = "windows")]
             review_placement: Cell::new(None),
-            #[cfg(target_os = "windows")]
             review_had_focus: Cell::new(false),
             settings_window,
             settings_toasts,
@@ -355,12 +351,13 @@ impl Ui {
             model_storage_busy: Cell::new(false),
             model_restart_required: Cell::new(false),
             warming_model: Cell::new(false),
-            desktop_status,
-            shortcut_status,
+            popup_setup,
+            popup_action,
+            desktop_granted: Cell::new(false),
+            shortcut_subtitle: RefCell::new("Not configured".into()),
             download,
             clear_cache,
             delete_model,
-            enable,
             review: RefCell::new(None),
             #[cfg(target_os = "linux")]
             parent: RefCell::new(None),
@@ -411,13 +408,9 @@ impl Ui {
             let Some(ui) = weak.upgrade() else {
                 return;
             };
-            let active = window.is_active();
-            #[cfg(target_os = "windows")]
-            if active || !ui.review_had_focus.get() {
-                ui.review_had_focus.set(active);
-                return;
-            }
-            if !active && window.is_visible() {
+            if window.is_active() {
+                ui.review_had_focus.set(true);
+            } else if ui.review_had_focus.replace(false) && window.is_visible() {
                 ui.close_review();
             }
         });
@@ -487,10 +480,14 @@ impl Ui {
             }
         });
         let weak = Rc::downgrade(&ui);
-        ui.enable.connect_clicked(move |button| {
+        ui.popup_action.connect_clicked(move |button| {
             if let Some(ui) = weak.upgrade() {
-                button.set_sensitive(false);
-                ui.request_desktop();
+                if ui.desktop_granted.get() {
+                    ui.configure_shortcut();
+                } else {
+                    button.set_sensitive(false);
+                    ui.request_desktop();
+                }
             }
         });
         for (button, addon) in addon_buttons {
@@ -501,12 +498,6 @@ impl Ui {
                 }
             });
         }
-        let weak = Rc::downgrade(&ui);
-        configure.connect_clicked(move |_| {
-            if let Some(ui) = weak.upgrade() {
-                ui.configure_shortcut();
-            }
-        });
         let weak = Rc::downgrade(&ui);
         compute.connect_selected_notify(move |widget| {
             if let Some(ui) = weak.upgrade()
@@ -538,7 +529,7 @@ impl Ui {
         } else {
             ModelStatus::Pending
         });
-        if prefs.desktop_token.is_some() {
+        if cfg!(target_os = "windows") || prefs.desktop_token.is_some() {
             ui.set_desktop_permission(desktop::Permission::Granted);
         }
         ui.apply.set_sensitive(false);
@@ -558,12 +549,11 @@ impl Ui {
             Message::VocabularyChanged => self.vocabulary_changed(),
             Message::Settings => self.show_settings(None),
             Message::Quit => self.app.quit(),
-            Message::Shortcut(text) => self.shortcut_status.set_subtitle(&text),
+            Message::Shortcut(text) => self.set_shortcut_status(text),
             #[cfg(target_os = "linux")]
             Message::ManualShortcut { configure } => {
-                self.shortcut_status
-                    .set_subtitle("Set up in system settings");
-                if configure && self.settings_window.is_visible() {
+                self.set_shortcut_status("Set up in system settings".into());
+                if configure && self.desktop_granted.get() && self.settings_window.is_visible() {
                     self.show_manual_shortcut();
                 }
             }
@@ -613,7 +603,7 @@ impl Ui {
                 self.set_review_error(Some(&format!(
                     "{reason} The correction was copied to the clipboard."
                 )));
-                self.present_review();
+                self.present_review(None);
             }
             Message::Applied if !self.window.is_visible() => self.close_review(),
             Message::DownloadRequested => {
